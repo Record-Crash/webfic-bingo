@@ -38,6 +38,15 @@ export function SiteFooter() {
         <h2 className="text-2xl font-bold mb-4">{t("changelog")}</h2>
         <div className="max-h-[60vh] overflow-y-auto space-y-6 text-left">
           <section>
+            <h3 className="font-semibold">2026-07-31</h3>
+            <ul className="list-disc pl-5">
+              <li>Added a 2025 row and a 13th column</li>
+              <li>Corrected some works that were in the wrong year</li>
+              <li>Bingo now counts the two long diagonals</li>
+              <li>Minor badge and general code fixes</li>
+            </ul>
+          </section>
+          <section>
             <h3 className="font-semibold">2025-07-19</h3>
             <ul className="list-disc pl-5">
               <li>Fixed buttons in mobile</li>
