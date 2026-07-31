@@ -1,5 +1,5 @@
 /** Shown as a watermark on the exported image. Bump when the work list changes. */
-export const TABLE_VERSION = "v2"
+export const TABLE_VERSION = "v3"
 
 /**
  * localStorage namespace. Kept separate from TABLE_VERSION because saved boards
@@ -8,5 +8,10 @@ export const TABLE_VERSION = "v2"
  */
 export const STORAGE_VERSION = "v2"
 
-/** Works shown per year row. The grid is COLUMNS wide; extra works are not rendered. */
-export const COLUMNS = 12
+/**
+ * Works shown per year row. The grid is COLUMNS wide; extra works are not rendered.
+ *
+ * Changing this reindexes allTitles, so any ?s= share code minted under the old
+ * width decodes into a different board.
+ */
+export const COLUMNS = 13

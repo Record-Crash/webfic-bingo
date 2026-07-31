@@ -49,6 +49,16 @@ function canonicalTitles() {
   if (titles.length === 0) die("matched 0 titles — has webfic-data.ts changed shape?")
   const dupes = titles.filter((t, i) => titles.indexOf(t) !== i)
   if (dupes.length) die(`duplicate titles (they are the join key): ${dupes.join(", ")}`)
+
+  // Titles are the join key across the DB, localStorage and this file, and they
+  // survive several encoding boundaries on the way. A curly apostrophe once came
+  // back through here as "â€™" (UTF-8 read as Windows-1252), silently orphaning
+  // that work's heat. ASCII survives every hop; anything else is worth a look.
+  const exotic = titles.filter((t) => /[^\x20-\x7E]/.test(t))
+  if (exotic.length) {
+    console.error(`heatmap: ${exotic.length} title(s) contain non-ASCII characters — prefer plain ' and "`)
+    exotic.forEach((t) => console.error(`  ${t}`))
+  }
   return titles
 }
 

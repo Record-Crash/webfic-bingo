@@ -21,6 +21,7 @@ export const buckets = [
   { key: "2022", predicate: (w: WebficItem) => w.year === 2022 },
   { key: "2023", predicate: (w: WebficItem) => w.year === 2023 },
   { key: "2024", predicate: (w: WebficItem) => w.year === 2024 },
+  { key: "2025", predicate: (w: WebficItem) => w.year === 2025 },
 ]
 
 export const rowOrder = buckets.map((b) => b.key)
