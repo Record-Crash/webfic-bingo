@@ -5,6 +5,7 @@ import { usePersistState } from "./hooks/usePersistState"
 import { useWebficGrid } from "./hooks/useWebficGrid"
 import { useKeyPress } from "./hooks/useKeyPress"
 import { useAnalytics } from "./hooks/useAnalytics"
+import { useHeatmap } from "./hooks/useHeatmap"
 import { Header } from "./components/Header"
 import { LegendFooter } from "./components/LegendFooter"
 import { SiteFooter } from "./components/SiteFooter"
@@ -13,19 +14,19 @@ import { SettingsModal } from "./components/SettingsModal"
 import { copyImage, downloadImage } from "./utils/imageExport"
 import { getNextStatus } from "./utils/status"
 import type { Status, Settings } from "./types"
-import { TABLE_VERSION } from "./config"
+import { TABLE_VERSION, STORAGE_VERSION } from "./config"
 
 export const App = () => {
   const wrapper = useRef<HTMLDivElement>(null)
   const urlCode = new URLSearchParams(window.location.search).get("s")
   const { allTitles, initialState, bucketed, years } = useWebficGrid(urlCode)
-  const storageKey = `${TABLE_VERSION}-webficStatus`
+  const storageKey = `${STORAGE_VERSION}-webficStatus`
   const [statusMap, setStatusMap] = usePersistState<Record<string, Status>>(
     storageKey,
     initialState
   )
   const [writtenMap, setWrittenMap] = usePersistState<Record<string, boolean>>(
-    `${TABLE_VERSION}-writtenByMe`,
+    `${STORAGE_VERSION}-writtenByMe`,
     {}
   )
   const wKeyPressed = useKeyPress("w")
@@ -35,6 +36,8 @@ export const App = () => {
     "settings",
     { autoFeathers: false, showBadges: true, showHeatmap: false }
   )
+  // Fetched once here, not once per cell, and only when the setting is on.
+  const heatmap = useHeatmap(settings.showHeatmap)
 
   const totalWebfic = allTitles.length
   const readCount = Object.values(statusMap).reduce((sum, s) => {
@@ -93,6 +96,7 @@ export const App = () => {
                 writtenMap={writtenMap}
                 autoFeathers={settings.autoFeathers}
                 showHeatmap={settings.showHeatmap}
+                heatmap={heatmap}
                 wKeyPressed={wKeyPressed}
                 onToggleStatus={(key) =>
                   setStatusMap((prev) => {

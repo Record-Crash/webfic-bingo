@@ -1,6 +1,7 @@
 import type { Status, WebficItem } from "../types"
 import { WebficCell } from "./WebficCell"
 import { getWebficTitle } from "../utils/webfic"
+import { COLUMNS } from "../config"
 
 interface Props {
   yearLabel: string
@@ -9,6 +10,7 @@ interface Props {
   writtenMap: Record<string, boolean>
   autoFeathers: boolean
   showHeatmap: boolean
+  heatmap: Record<string, number>
   wKeyPressed: boolean
   onToggleStatus: (key: string) => void
   onToggleWritten: (key: string) => void
@@ -21,17 +23,19 @@ export function YearRow({
   writtenMap,
   autoFeathers,
   showHeatmap,
+  heatmap,
   wKeyPressed,
   onToggleStatus,
   onToggleWritten,
 }: Props) {
   return (
     <div className="flex border-b" key={yearLabel}>
-      <div className="bg-gray-50 shrink-0 flex items-center justify-center font-bold p-1 h-16 md:h-20 w-16 md:w-20 border-black">
+      {/* h-20 matches WebficCell; the narrower width is deliberate. */}
+      <div className="bg-gray-50 shrink-0 flex items-center justify-center font-bold p-1 h-20 w-16 md:w-20 border-black">
         <span className="text-sm md:text-base text-center">{yearLabel}</span>
       </div>
       <div className="flex">
-        {items.slice(0, 12).map((item) => (
+        {items.slice(0, COLUMNS).map((item) => (
           <WebficCell
             key={getWebficTitle(item)}
             item={item}
@@ -39,17 +43,19 @@ export function YearRow({
             written={!!writtenMap[getWebficTitle(item)]}
             wKeyPressed={autoFeathers ? true : wKeyPressed}
             showHeatmap={showHeatmap}
+            heat={heatmap[getWebficTitle(item)]}
             onToggleStatus={onToggleStatus}
             onToggleWritten={onToggleWritten}
           />
         ))}
-        {Array.from({ length: Math.max(0, 12 - items.length) }).map((_, i) => (
-          <div
-            key={i}
-            className="h-16 md:h-20 w-20 md:w-24 border-l bg-gray-50"
-          />
-        ))}
-        <div className="w-0 h-16 md:h-20" />
+        {/* Filler must match WebficCell's box exactly, or a short row leaves a
+            step in the grid. */}
+        {Array.from({ length: Math.max(0, COLUMNS - items.length) }).map(
+          (_, i) => (
+            <div key={i} className="h-20 w-24 border-l bg-gray-50" />
+          )
+        )}
+        <div className="w-0 h-20" />
       </div>
     </div>
   )

@@ -1,4 +1,6 @@
 import { data } from "./webfic"
+import { isRead } from "./status"
+import { COLUMNS } from "../config"
 import type { Status, Data, WebficItem } from "../types"
 
 export interface BadgeDef {
@@ -13,18 +15,49 @@ export interface BadgeDef {
   test?: (statusMap: Record<string, Status>, data: Data) => boolean
 }
 
-// helper for Bingo logic
+/**
+ * A line is complete when every one of its cells is filled and read. Cells are
+ * optional because a short row leaves holes — a hole can never complete a line.
+ */
+type Line = (WebficItem | undefined)[]
+
+/**
+ * Bingo: any full row, column, or (on a square board) diagonal.
+ *
+ * The board is only as wide as what is actually rendered, so this mirrors the
+ * COLUMNS slice YearRow applies — otherwise works that exist in the data but
+ * sit off the right edge of the grid would count toward a line nobody can see.
+ */
 function bingoTest(statusMap: Record<string, Status>, data: Data): boolean {
-  const grid = Object.values(data)
-  const rows = grid
-  const cols = grid[0]!.map((_, c) => grid.map((r) => r[c]))
-  const mainDiag = rows.map((r, i) => r[i])
-  const antiDiag = rows.map((r, i) => r[r.length - 1 - i])
-  return [...rows, ...cols, mainDiag, antiDiag].some((line) =>
-    line.every((item) => {
-      const s = statusMap[item!.title]
-      return s === "completed" || s === "dropped"
-    })
+  const height = Object.keys(data).length
+  const width = Math.min(
+    COLUMNS,
+    Math.max(0, ...Object.values(data).map((row) => row.length))
+  )
+  if (height === 0 || width === 0) return false
+
+  // Normalise every row to exactly `width` cells so rows, columns and diagonals
+  // are all uniform-length lines with `undefined` marking a gap.
+  const grid: Line[] = Object.values(data).map((row) =>
+    Array.from({ length: width }, (_, c) => row[c])
+  )
+
+  const rows: Line[] = grid
+  const cols: Line[] = Array.from({ length: width }, (_, c) =>
+    grid.map((row) => row[c])
+  )
+  const lines: Line[] = [...rows, ...cols]
+
+  // Diagonals are only meaningful on a square board. The grid is currently
+  // taller than it is wide (13x12), so they are skipped; making it square
+  // brings them back with no change here.
+  if (height === width) {
+    lines.push(grid.map((row, i) => row[i]))
+    lines.push(grid.map((row, i) => row[width - 1 - i]))
+  }
+
+  return lines.some((line) =>
+    line.every((item) => item !== undefined && isRead(statusMap[item.title]))
   )
 }
 
@@ -49,11 +82,11 @@ export function isBadgeUnlocked(
     badge.filter!(item, idx)
   )
 
+  // an author badge with no matching works must not unlock for free
+  if (candidates.length === 0) return false
+
   // must have completed or dropped each one
-  return candidates.every((item: WebficItem) => {
-    const s = statusMap[item.title]
-    return s === "completed" || s === "dropped"
-  })
+  return candidates.every((item: WebficItem) => isRead(statusMap[item.title]))
 }
 
 export const badgeDefinitions: BadgeDef[] = [

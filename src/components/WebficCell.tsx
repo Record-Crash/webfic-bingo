@@ -1,6 +1,5 @@
 import { getWebficTitle } from "../utils/webfic"
 import type { Status, WebficItem } from "../types"
-import { useHeatmap } from "../hooks/useHeatmap"
 
 interface Props {
   item: WebficItem
@@ -10,6 +9,8 @@ interface Props {
   onToggleWritten: (key: string) => void
   wKeyPressed: boolean
   showHeatmap: boolean
+  /** 0..1 popularity, or undefined for works with no analytics data yet */
+  heat: number | undefined
 }
 
 export function WebficCell({
@@ -20,9 +21,9 @@ export function WebficCell({
   onToggleWritten,
   wKeyPressed,
   showHeatmap,
+  heat,
 }: Props) {
   const key = getWebficTitle(item)
-  const opacityMap = useHeatmap()
   let bgClass = ""
   if (status === "completed") bgClass = "bg-green-500"
   else if (status === "inprogress") bgClass = "bg-yellow-500"
@@ -30,10 +31,7 @@ export function WebficCell({
 
   const heatmapStyle =
     showHeatmap && !bgClass
-      ? {
-          backgroundColor: 
-            `rgba(59,130,246,${opacityMap[key] ?? 0})`
-        }
+      ? { backgroundColor: `rgba(59,130,246,${heat ?? 0})` }
       : {}
 
   function handleClick() {

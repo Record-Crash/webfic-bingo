@@ -24,6 +24,13 @@ export const identifyUser = (): void => {
 
 export const trackStatusMap = (statusMap: Record<string, Status>): void => {
   if ((window as any).umami) {
-    ;(window as any).umami.track("statusMapUpdate", statusMap)
+    // __v tags which table the board was filled against, so the heatmap script
+    // can scope counts to one version of the work list. Without it, a work
+    // added later can only ever look cold next to one that has been on the
+    // board for years. scripts/generate-heatmap.sh ignores this key.
+    ;(window as any).umami.track("statusMapUpdate", {
+      ...statusMap,
+      __v: TABLE_VERSION,
+    })
   }
 }
