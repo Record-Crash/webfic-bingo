@@ -21,6 +21,8 @@
 #   DB_USER      psql user, default umami
 #   DB_NAME      psql database, default umami
 #   EVENT_NAME   default statusMapUpdate
+#   DOCKER_CMD   default "docker"; set to "sudo docker" if the ssh user is not
+#                in the docker group
 #   MAX_COLD     refuse to write if more than this many works have no data,
 #                default 20 — raise on the first run after adding a year row
 #   PSQL_CMD     escape hatch: a command that reads SQL on stdin and writes
@@ -32,7 +34,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 # Let anything already in the environment win over the file, so a one-off
 # `MAX_COLD=30 scripts/generate-heatmap.sh` is not silently reverted.
-CONFIG_KEYS=(WEBSITE_ID SSH_HOST DB_USER DB_NAME EVENT_NAME MAX_COLD PSQL_CMD)
+CONFIG_KEYS=(WEBSITE_ID SSH_HOST DB_USER DB_NAME EVENT_NAME DOCKER_CMD MAX_COLD
+             PSQL_CMD)
 declare -A PRESET=()
 for k in "${CONFIG_KEYS[@]}"; do
   [[ -n "${!k+set}" ]] && PRESET[$k]="${!k}"
@@ -44,6 +47,7 @@ for k in "${!PRESET[@]}"; do printf -v "$k" '%s' "${PRESET[$k]}"; done
 DB_USER="${DB_USER:-umami}"
 DB_NAME="${DB_NAME:-umami}"
 EVENT_NAME="${EVENT_NAME:-statusMapUpdate}"
+DOCKER_CMD="${DOCKER_CMD:-docker}"
 MAX_COLD="${MAX_COLD:-20}"
 OUT="public/heatmap.json"
 PRINT_SQL=0
@@ -106,10 +110,10 @@ if [[ $PRINT_SQL -eq 1 ]]; then
 fi
 
 # Locate the container by compose service label and pipe the SQL into psql.
-# Single-quoted so $C is expanded on whichever host actually runs it.
-REMOTE_CMD='C=$(docker ps -q -f label=com.docker.compose.service=umami-db);
-if [ -z "$C" ]; then echo "no running umami-db container" >&2; exit 1; fi
-docker exec -i "$C" psql -U '"${DB_USER}"' -d '"${DB_NAME}"' -t -A'
+# \$C stays escaped so it is expanded on whichever host actually runs this.
+REMOTE_CMD="C=\$(${DOCKER_CMD} ps -q -f label=com.docker.compose.service=umami-db)
+if [ -z \"\$C\" ]; then echo 'no running umami-db container' >&2; exit 1; fi
+${DOCKER_CMD} exec -i \"\$C\" psql -U ${DB_USER} -d ${DB_NAME} -t -A"
 
 if [[ -n "${PSQL_CMD:-}" ]]; then
   printf '%s' "$SQL" | eval "$PSQL_CMD" | node scripts/build-heatmap.mjs "$OUT" "$MAX_COLD"
